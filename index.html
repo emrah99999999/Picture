@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelMind — مولد تصویر هوش مصنوعی</title>
+
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="PixelMind: مولد تصویر هوش مصنوعی رایگان. از متن به تصویر در چند ثانیه با کیفیت بالا.">
+    <meta name="keywords" content="AI image generator, مولد تصویر, هوش مصنوعی, text to image, PixelMind">
+    <meta name="author" content="PixelMind">
+    <meta name="robots" content="index, follow">
+    <meta property="og:title" content="PixelMind — مولد تصویر هوش مصنوعی">
+    <meta property="og:description" content="از متن تا تصویر در چند ثانیه — کاملاً رایگان">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://image.pollinations.ai/prompt/PixelMind%20AI%20logo%20dark%20neon?width=1200&height=630&nologo=true">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="PixelMind — مولد تصویر هوش مصنوعی">
+    <meta name="twitter:description" content="از متن تا تصویر در چند ثانیه — کاملاً رایگان">
+    <meta name="theme-color" content="#08070d">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiUGl4ZWxNaW5kIiwic2hvcnRfbmFtZSI6IlBpeGVsTWluZCIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImJhY2tncm91bmRfY29sb3IiOiIjMDgwNzBkIiwidGhlbWVfY29sb3IiOiIjMDgwNzBkIn0=">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ============ DESIGN TOKENS ============ */
+        :root {
+            --bg: #08070d;
+            --surface: #12111a;
+            --surface-2: #1c1a28;
+            --surface-3: #242236;
+            --accent: #c4f042;
+            --accent-2: #8b5cf6;
+            --accent-3: #f472b6;
+            --text: #ede8f5;
+            --text-muted: #6b6480;
+            --border: #282440;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            --shadow-glow: 0 0 28px rgba(196,240,66,0.15);
+            --transition-fast: 0.2s ease;
+            --transition-base: 0.3s ease;
+            --transition-slow: 0.5s ease;
+            --font-body: 'Vazirmatn', sans-serif;
+            --font-display: 'Syne', sans-serif;
+        }
+
+        /* ============ RESET ============ */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: var(--font-body);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* ============ GRAIN OVERLAY ============ */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+            opacity: 0.022;
+        }
+
+        /* ============ SCROLLBAR ============ */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--accent-2); border-radius: 10px; }
+
+        /* ============ OFFLINE BANNER ============ */
+        .offline-banner {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10000;
+            background: var(--danger);
+            color: #fff;
+            text-align: center;
+            padding: 0.5rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .offline-banner.visible { display: block; }
+
+        /* ============ NAV ============ */
+        .nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.9rem 2.5rem;
+            background: rgba(8,7,13,0.8);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .nav-logo {
+            width: 34px;
+            height: 34px;
+            background: var(--accent);
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            font-weight: 900;
+            font-size: 0.75rem;
+            color: var(--bg);
+            transform: rotate(-4deg);
+        }
+        .nav-name {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1.05rem;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 400;
+            transition: color var(--transition-base);
+        }
+        .nav-links a:hover,
+        .nav-links a.active { color: var(--accent); }
+        .nav-links a.active { font-weight: 600; }
+
+        /* ============ HERO ============ */
+        .hero {
+            padding: 10rem 2.5rem 4rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 25% 15%, rgba(139,92,246,0.10) 0%, transparent 55%),
+                radial-gradient(ellipse at 75% 80%, rgba(196,240,66,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(244,114,182,0.05) 0%, transparent 40%);
+        }
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            font-size: 0.78rem;
+            color: var(--accent);
+            margin-bottom: 1.8rem;
+            background: rgba(196,240,66,0.04);
+        }
+        .hero-badge .pulse {
+            width: 6px;
+            height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+        .hero h1 {
+            font-size: clamp(2.2rem, 5.5vw, 4rem);
+            font-weight: 900;
+            line-height: 1.25;
+            margin-bottom: 1.2rem;
+        }
+        .hero h1 em {
+            font-style: normal;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2), var(--accent-3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 200% 200%;
+            animation: gradShift 4s ease infinite;
+        }
+        @keyframes gradShift { 0%,100%{background-position:0% 50%} 50%{background-position:100% 50%} }
+
+        .hero p {
+            font-size: 1.08rem;
+            color: var(--text-muted);
+            max-width: 560px;
+            margin: 0 auto 2rem;
+        }
+        .hero-btns {
+            display: flex;
+            gap: 0.8rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* ============ BUTTONS ============ */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.8rem 1.8rem;
+            border-radius: var(--radius-md);
+            font-family: var(--font-body);
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-base);
+            border: none;
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: var(--bg);
+            box-shadow: var(--shadow-glow);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 48px rgba(196,240,66,0.3);
+        }
+        .btn-ghost {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-ghost:hover {
+            border-color: var(--accent-2);
+            color: var(--accent-2);
+        }
+        .btn-sm {
+            font-size: 0.82rem;
+            padding: 0.55rem 1.1rem;
+        }
+        .btn-danger {
+            background: rgba(239,68,68,0.15);
+            color: #fca5a5;
+            border: 1px solid rgba(239,68,68,0.3);
+        }
+        .btn-danger:hover {
+            background: rgba(239,68,68,0.25);
+        }
+
+        /* ============ MAIN APP ============ */
+        .app-section {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 2rem 2.5rem 5rem;
+        }
+        .app-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        /* ============ CONTROL PANEL ============ */
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 1.8rem;
+            position: sticky;
+            top: 80px;
+        }
+        .panel-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .field { margin-bottom: 1.3rem; }
+        .field label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 0.45rem;
+        }
+
+        textarea.prompt-input {
+            width: 100%;
+            height: 110px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.9rem 1rem;
+            color: var(--text);
+            font-family: var(--font-body);
+            font-size: 0.9rem;
+            resize: vertical;
+            outline: none;
+            transition: border-color var(--transition-base);
+            direction: rtl;
+            line-height: 1.9;
+        }
+        textarea.prompt-input:focus { border-color: var(--accent-2); }
+        textarea.prompt-input::placeholder { color: var(--text-muted); opacity: .6; }
+
+        .prompt-hint {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 0.35rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        /* Template Selector */
+        .template-select {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.6rem 1rem;
+            color: var(--text);
+            font-family: var(--font-body);
+            font-size: 0.85rem;
+            outline: none;
+            cursor: pointer;
+            transition: border-color var(--transition-base);
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b6480' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: 1rem center;
+        }
+        .template-select:focus { border-color: var(--accent-2); }
+
+        /* Chips */
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+        .chip {
+            padding: 0.35rem 0.85rem;
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            background: transparent;
+            color: var(--text-muted);
+            font-family: var(--font-body);
+        }
+        .chip:hover {
+            border-color: var(--accent-2);
+            color: var(--accent-2);
+        }
+        .chip.active {
+            background: rgba(139,92,246,0.12);
+            border-color: var(--accent-2);
+            color: var(--accent-2);
+            font-weight: 600;
+        }
+        .chip:focus-visible {
+            outline: 2px solid var(--accent-2);
+            outline-offset: 2px;
+        }
+
+        /* Slider */
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        input[type=range] {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(196,240,66,0.25);
+        }
+        .slider-val {
+            min-width: 28px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        /* Size chips */
+        .size-chips {
+            display: flex;
+            gap: 0.4rem;
+        }
+        .size-chip {
+            flex: 1;
+            padding: 0.5rem 0.3rem;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            background: transparent;
+            color: var(--text-muted);
+            font-family: var(--font-body);
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .size-chip:hover { border-color: var(--accent-2); }
+        .size-chip.active {
+            background: rgba(139,92,246,0.12);
+            border-color: var(--accent-2);
+            color: var(--accent-2);
+            font-weight: 600;
+        }
+        .size-chip small {
+            display: block;
+            font-size: 0.65rem;
+            opacity: .6;
+            margin-top: 2px;
+        }
+
+        /* Model Select */
+        .model-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+        .model-chip {
+            padding: 0.35rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            background: transparent;
+            color: var(--text-muted);
+            font-family: var(--font-body);
+        }
+        .model-chip:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+        .model-chip.active {
+            background: rgba(196,240,66,0.1);
+            border-color: var(--accent);
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* Seed Input */
+        .seed-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .seed-input {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 0.45rem 0.7rem;
+            color: var(--accent);
+            font-family: var(--font-body);
+            font-size: 0.82rem;
+            font-weight: 600;
+            outline: none;
+            width: 100px;
+            transition: border-color var(--transition-base);
+        }
+        .seed-input:focus { border-color: var(--accent); }
+        .seed-btn {
+            padding: 0.45rem 0.7rem;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            font-family: var(--font-body);
+        }
+        .seed-btn:hover {
+            border-color: var(--accent-2);
+            color: var(--accent-2);
+        }
+
+        /* Auto-enhance toggle */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .toggle {
+            position: relative;
+            width: 42px;
+            height: 22px;
+            background: var(--border);
+            border-radius: 11px;
+            cursor: pointer;
+            transition: background var(--transition-base);
+            border: none;
+        }
+        .toggle.active { background: var(--accent-2); }
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 16px;
+            height: 16px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform var(--transition-base);
+        }
+        .toggle.active::after { transform: translateX(-20px); }
+
+        /* Generate button */
+        .generate-btn {
+            width: 100%;
+            padding: 0.95rem;
+            margin-top: 0.8rem;
+            background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
+            border: none;
+            border-radius: 14px;
+            color: #fff;
+            font-family: var(--font-body);
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all var(--transition-base);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(139,92,246,0.25);
+        }
+        .generate-btn:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .generate-btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        .generate-btn .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin .6s linear infinite;
+        }
+        .generate-btn.loading .spinner { display: block; }
+        .generate-btn.loading .btn-text { display: none; }
+        .generate-btn .cancel-text { display: none; }
+        .generate-btn.loading .cancel-text { display: inline; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ============ RESULT AREA ============ */
+        .result-area {
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .result-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            position: relative;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .placeholder {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 3rem;
+        }
+        .placeholder .big-icon { font-size: 4rem; opacity: .2; margin-bottom: 1rem; }
+        .placeholder p { font-size: 0.95rem; }
+        .placeholder small {
+            display: block;
+            font-size: 0.78rem;
+            margin-top: 0.4rem;
+            opacity: .5;
+        }
+        .result-img {
+            width: 100%;
+            display: block;
+            border-radius: var(--radius-xl);
+            cursor: zoom-in;
+            animation: fadeIn .6s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .result-actions {
+            display: flex;
+            gap: 0.6rem;
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+            flex-wrap: wrap;
+        }
+
+        /* Loading state */
+        .loading-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.2rem;
+            padding: 3rem;
+        }
+        .loading-state.active { display: flex; }
+        .loading-ring {
+            width: 52px;
+            height: 52px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent-2);
+            border-radius: 50%;
+            animation: spin .75s linear infinite;
+        }
+        .loading-state p { color: var(--text-muted); font-size: 0.9rem; }
+        .loading-state small { color: var(--text-muted); font-size: 0.78rem; opacity: .6; }
+
+        /* Error */
+        .error-msg {
+            display: none;
+            padding: 1rem 1.3rem;
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.25);
+            border-radius: var(--radius-md);
+            color: #fca5a5;
+            font-size: 0.88rem;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .error-msg.show { display: flex; }
+
+        /* Retry Info */
+        .retry-info {
+            display: none;
+            padding: 0.6rem 1rem;
+            background: rgba(245,158,11,0.1);
+            border: 1px solid rgba(245,158,11,0.25);
+            border-radius: var(--radius-sm);
+            color: #fcd34d;
+            font-size: 0.8rem;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .retry-info.show { display: flex; }
+
+        /* ============ LIGHTBOX ============ */
+        .lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10001;
+            background: rgba(0,0,0,0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            align-items: center;
+            justify-content: center;
+            cursor: zoom-out;
+            animation: fadeIn .3s ease;
+        }
+        .lightbox.active { display: flex; }
+        .lightbox img {
+            max-width: 92vw;
+            max-height: 92vh;
+            object-fit: contain;
+            border-radius: var(--radius-lg);
+            box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+        }
+        .lightbox-close {
+            position: absolute;
+            top: 1.5rem;
+            left: 1.5rem;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: background var(--transition-base);
+        }
+        .lightbox-close:hover { background: rgba(255,255,255,0.2); }
+
+        /* ============ HISTORY ============ */
+        .history-section { margin-top: 2rem; }
+        .history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+        .history-header h3 { font-size: 1rem; font-weight: 700; }
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 0.8rem;
+        }
+        .history-card {
+            border-radius: 14px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all var(--transition-base);
+            position: relative;
+        }
+        .history-card:hover {
+            border-color: var(--accent-2);
+            transform: translateY(-3px);
+        }
+        .history-card img {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            display: block;
+        }
+        .history-card .overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 0.6rem 0.8rem;
+            background: linear-gradient(transparent, rgba(0,0,0,0.8));
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.8);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            direction: rtl;
+        }
+
+        /* ============ EXAMPLES ============ */
+        .examples {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 3rem 2.5rem 5rem;
+        }
+        .section-head {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+        .section-label {
+            font-size: 0.78rem;
+            color: var(--accent);
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            margin-bottom: 0.5rem;
+        }
+        .section-title {
+            font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+            font-weight: 800;
+            margin-bottom: 0.6rem;
+        }
+        .section-desc { color: var(--text-muted); font-size: 0.95rem; }
+        .examples-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1.2rem;
+        }
+        .example-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.35s ease;
+        }
+        .example-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-2);
+            box-shadow: 0 16px 48px rgba(139,92,246,0.12);
+        }
+        .example-card img {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            display: block;
+        }
+        .example-info { padding: 1rem 1.2rem; }
+        .example-info h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.3rem; }
+        .example-info p { font-size: 0.78rem; color: var(--text-muted); }
+        .example-tag {
+            display: inline-block;
+            margin-top: 0.6rem;
+            font-size: 0.68rem;
+            padding: 0.2rem 0.6rem;
+            background: rgba(139,92,246,0.1);
+            color: var(--accent-2);
+            border-radius: 6px;
+            font-weight: 600;
+        }
+
+        /* ============ FOOTER ============ */
+        footer {
+            padding: 2.5rem;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.82rem;
+        }
+        footer .version { opacity: 0.5; font-size: 0.72rem; margin-top: 0.3rem; }
+
+        /* ============ TOAST ============ */
+        .toast-container {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10002;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        .toast {
+            padding: 0.7rem 1.4rem;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            color: var(--text);
+            font-size: 0.85rem;
+            font-weight: 500;
+            animation: toastIn 0.3s ease, toastOut 0.3s ease 2.5s forwards;
+            white-space: nowrap;
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(12px); }
+        }
+
+        /* ============ RESPONSIVE ============ */
+        @media (max-width: 900px) {
+            .nav { padding: 0.8rem 1.2rem; }
+            .nav-links { display: none; }
+            .hero { padding: 7rem 1.5rem 3rem; }
+            .app-section { padding: 2rem 1.5rem 4rem; }
+            .app-grid { grid-template-columns: 1fr; }
+            .panel { position: static; }
+            .examples { padding: 2rem 1.5rem 4rem; }
+        }
+
+        @media (max-width: 480px) {
+            .hero-btns { flex-direction: column; align-items: center; }
+            .result-actions { flex-direction: column; }
+            .result-actions .btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Offline Banner -->
+    <div class="offline-banner" id="offlineBanner" role="alert" aria-live="assertive">
+        ⚡ اتصال اینترنت قطع شده — لطفاً اتصال خود را بررسی کنید
+    </div>
+
+    <!-- Nav -->
+    <nav class="nav" role="navigation" aria-label="ناوبری اصلی">
+        <div class="nav-brand">
+            <div class="nav-logo" aria-hidden="true">AI</div>
+            <span class="nav-name">PixelMind</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="#app" class="active">مولد تصویر</a></li>
+            <li><a href="#examples">نمونه‌ها</a></li>
+        </ul>
+    </nav>
+
+    <!-- Hero -->
+    <header class="hero">
+        <div class="hero-content">
+            <div class="hero-badge" aria-label="رایگان و بدون نیاز به ثبت‌نام">
+                <span class="pulse" aria-hidden="true"></span>
+                رایگان — بدون نیاز به ثبت‌نام
+            </div>
+            <h1>از <em>متن</em> تا <em>تصویر</em> در چند ثانیه</h1>
+            <p>کافیست توضیح دهید. هوش مصنوعی تصویر شما را با کیفیت بالا تولید می‌کند — کاملاً رایگان.</p>
+            <div class="hero-btns">
+                <a href="#app" class="btn btn-primary">شروع ساخت تصویر</a>
+                <a href="#examples" class="btn btn-ghost">مشاهده نمونه‌ها</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main App -->
+    <main id="app" class="app-section" role="main">
+        <div class="app-grid">
+
+            <!-- Control Panel -->
+            <aside class="panel" role="form" aria-label="تنظیمات تولید تصویر">
+                <h2 class="panel-title">🎨 تنظیمات تولید</h2>
+
+                <!-- Template Selector -->
+                <div class="field">
+                    <label for="templateSelect">قالب پرامپت (اختیاری)</label>
+                    <select class="template-select" id="templateSelect">
+                        <option value="">— آزاد بنویسید —</option>
+                        <option value="subject, in the style of {style}, {environment}, {lighting}, {mood}">پرتره / شخصیت</option>
+                        <option value="a breathtaking landscape of {subject}, {time_of_day}, {weather}, {style}">منظره / طبیعت</option>
+                        <option value="a detailed product photo of {subject}, studio lighting, white background, {style}">عکس محصول</option>
+                        <option value="an interior design of {subject}, {color_palette}, {style}, architectural photography">فضای داخلی</option>
+                        <option value="a cute cartoon illustration of {subject}, {style}, vibrant colors, happy mood">کارتونی / تصویرسازی</option>
+                    </select>
+                </div>
+
+                <!-- Prompt -->
+                <div class="field">
+                    <label for="promptInput">توضیح تصویر (پرامپت)</label>
+                    <textarea class="prompt-input" id="promptInput"
+                        placeholder="یک قلعه معلق در آسمان ابری با نورهای بنفش و ستاره‌ها، سبک فانتزی..."
+                        aria-describedby="promptHint"></textarea>
+                    <div class="prompt-hint" id="promptHint">
+                        💡 به فارسی یا انگلیسی بنویسید — هرچه دقیق‌تر، نتیجه بهتر (Ctrl+Enter برای تولید)
+                    </div>
+                </div>
+
+                <!-- Auto-Enhance Toggle -->
+                <div class="field">
+                    <div class="toggle-row">
+                        <label for="autoEnhance">بهبود خودکار پرامپت</label>
+                        <button class="toggle active" id="autoEnhance"
+                            role="switch" aria-checked="true"
+                            aria-label="بهبود خودکار پرامپت"></button>
+                    </div>
+                    <div class="prompt-hint">افزودن خودکار کلمات کلیدی کیفیت و جزئیات فنی</div>
+                </div>
+
+                <!-- Style -->
+                <div class="field">
+                    <label id="styleLabel">سبک تصویر</label>
+                    <div class="chips" id="styleChips" role="radiogroup" aria-labelledby="styleLabel">
+                        <button class="chip active" data-style="photorealistic, highly detailed, 8k, masterpiece" role="radio" aria-checked="true">واقع‌گرایانه</button>
+                        <button class="chip" data-style="fantasy art, magical, ethereal, vibrant, detailed" role="radio" aria-checked="false">فانتزی</button>
+                        <button class="chip" data-style="anime style, manga, cel shading, detailed" role="radio" aria-checked="false">انیمه</button>
+                        <button class="chip" data-style="oil painting, classical art, renaissance, masterpiece" role="radio" aria-checked="false">نقاشی رنگ‌روغن</button>
+                        <button class="chip" data-style="watercolor painting, soft, delicate, artistic" role="radio" aria-checked="false">آبرنگی</button>
+                        <button class="chip" data-style="digital art, concept art, highly detailed, sharp" role="radio" aria-checked="false">دیجیتال آرت</button>
+                        <button class="chip" data-style="3d render, octane render, cinematic, volumetric" role="radio" aria-checked="false">سه‌بعدی</button>
+                        <button class="chip" data-style="cyberpunk, neon lights, futuristic, dark atmosphere" role="radio" aria-checked="false">سایبرپانک</button>
+                        <button class="chip" data-style="pixel art, retro, 16-bit style, nostalgic" role="radio" aria-checked="false">پیکسل‌آرت</button>
+                        <button class="chip" data-style="minimalist, clean, simple, geometric, modern" role="radio" aria-checked="false">مینیمال</button>
+                    </div>
+                </div>
+
+                <!-- Model -->
+                <div class="field">
+                    <label id="modelLabel">مدل هوش مصنوعی</label>
+                    <div class="model-chips" id="modelChips" role="radiogroup" aria-labelledby="modelLabel">
+                        <button class="model-chip active" data-model="flux" role="radio" aria-checked="true">Flux</button>
+                        <button class="model-chip" data-model="flux-realism" role="radio" aria-checked="false">Flux Realism</button>
+                        <button class="model-chip" data-model="flux-anime" role="radio" aria-checked="false">Flux Anime</button>
+                        <button class="model-chip" data-model="flux-3d" role="radio" aria-checked="false">Flux 3D</button>
+                        <button class="model-chip" data-model="turbo" role="radio" aria-checked="false">Turbo</button>
+                    </div>
+                </div>
+
+                <!-- Size -->
+                <div class="field">
+                    <label id="sizeLabel">ابعاد تصویر</label>
+                    <div class="size-chips" id="sizeChips" role="radiogroup" aria-labelledby="sizeLabel">
+                        <button class="size-chip active" data-w="1024" data-h="1024" role="radio" aria-checked="true">مربع<small>1024×1024</small></button>
+                        <button class="size-chip" data-w="1280" data-h="720" role="radio" aria-checked="false">افقی<small>16:9</small></button>
+                        <button class="size-chip" data-w="720" data-h="1280" role="radio" aria-checked="false">عمودی<small>9:16</small></button>
+                        <button class="size-chip" data-w="1024" data-h="768" role="radio" aria-checked="false">پرتره<small>4:3</small></button>
+                    </div>
+                </div>
+
+                <!-- Creativity -->
+                <div class="field">
+                    <label for="creativitySlider">میزان خلاقیت مدل</label>
+                    <div class="slider-group">
+                        <input type="range" min="0" max="10" value="7" id="creativitySlider"
+                            aria-valuemin="0" aria-valuemax="10" aria-valuenow="7">
+                        <span class="slider-val" id="crVal" aria-live="polite">7</span>
+                    </div>
+                </div>
+
+                <!-- Seed -->
+                <div class="field">
+                    <label for="seedInput">Seed (عدد تکرارپذیری)</label>
+                    <div class="seed-row">
+                        <input type="number" class="seed-input" id="seedInput" value="42" min="0" max="999999"
+                            aria-label="مقدار seed">
+                        <button class="seed-btn" id="randomSeedBtn" title="Seed تصادفی">🎲</button>
+                        <button class="seed-btn" id="copySeedBtn" title="کپی seed">📋</button>
+                    </div>
+                    <div class="prompt-hint">عدد یکسان = نتیجه یکسان — برای تکرار دقیق تصویر</div>
+                </div>
+
+                <!-- Negative Prompt -->
+                <div class="field">
+                    <label for="negPrompt">منفی پرامپت (چه چیزی نمی‌خواهید)</label>
+                    <textarea class="prompt-input" id="negPrompt" style="height:60px"
+                        placeholder="blurry, low quality, watermark, text, deformed..."></textarea>
+                </div>
+
+                <!-- Generate -->
+                <button class="generate-btn" id="genBtn" aria-label="تولید تصویر">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span class="btn-text">🎨 تولید تصویر</span>
+                    <span class="cancel-text">⏳ در حال تولید... (کلیک برای لغو)</span>
+                </button>
+            </aside>
+
+            <!-- Result Area -->
+            <section class="result-area" aria-label="نتیجه تولید">
+                <div class="error-msg" id="errorMsg" role="alert" aria-live="assertive"></div>
+                <div class="retry-info" id="retryInfo" role="status" aria-live="polite"></div>
+
+                <div class="result-box" id="resultBox" role="img" aria-label="تصویر تولید شده">
+                    <div class="placeholder" id="placeholder">
+                        <div class="big-icon" aria-hidden="true">🖼️</div>
+                        <p>تصویر تولید شده اینجا نمایش داده می‌شود</p>
+                        <small>یک متن بنویسید و دکمه تولید را بزنید</small>
+                    </div>
+                    <div class="loading-state" id="loadingState" role="status" aria-live="polite">
+                        <div class="loading-ring" aria-hidden="true"></div>
+                        <p>در حال تولید تصویر...</p>
+                        <small id="loadingTimer">لطفاً صبر کنید</small>
+                    </div>
+                    <img class="result-img" id="resultImg" style="display:none" alt="تصویر تولید شده توسط هوش مصنوعی"
+                        tabindex="0">
+                </div>
+
+                <div class="result-actions" id="resultActions" style="display:none">
+                    <a class="btn btn-primary btn-sm" id="downloadBtn" download="pixelmind-image.png" aria-label="دانلود تصویر">⬇️ دانلود</a>
+                    <button class="btn btn-ghost btn-sm" id="shareBtn" aria-label="اشتراک‌گذاری">📤 اشتراک</button>
+                    <button class="btn btn-ghost btn-sm" id="copyPromptBtn" aria-label="کپی پرامپت">📋 کپی پرامپت</button>
+                    <button class="btn btn-ghost btn-sm" id="regenerateBtn" aria-label="تولید مجدد">🔄 تولید مجدد</button>
+                    <button class="btn btn-ghost btn-sm" id="fullscreenBtn" aria-label="نمایش تمام‌صفحه">🔍 تمام‌صفحه</button>
+                </div>
+
+                <!-- History -->
+                <section class="history-section" id="historySection" style="display:none" aria-label="تاریخچه تصاویر">
+                    <div class="history-header">
+                        <h3>🕘 تاریخچه</h3>
+                        <button class="btn btn-danger btn-sm" id="clearHistoryBtn" aria-label="پاک کردن تاریخچه">پاک کردن همه</button>
+                    </div>
+                    <div class="history-grid" id="historyGrid" role="list"></div>
+                </section>
+            </section>
+        </div>
+    </main>
+
+    <!-- Examples -->
+    <section id="examples" class="examples" aria-label="نمونه‌های پرامپت">
+        <div class="section-head">
+            <div class="section-label">نمونه‌ها</div>
+            <h2 class="section-title">با این پرامپت‌ها امتحان کنید</h2>
+            <p class="section-desc">روی هر نمونه کلیک کنید تا مستقیماً تولید شود</p>
+        </div>
+        <div class="examples-grid" id="examplesGrid" role="list"></div>
+    </section>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-label="نمایش تمام‌صفحه تصویر" aria-modal="true">
+        <button class="lightbox-close" id="lightboxClose" aria-label="بستن">✕</button>
+        <img src="" alt="تصویر تمام‌صفحه" id="lightboxImg">
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+    <footer role="contentinfo">
+        PixelMind — مولد تصویر هوش مصنوعی — ساخته شده با API رایگان Pollinations.ai
+        <div class="version">نسخه 2.0.0</div>
+    </footer>
+
+<script>
+// ================================================================
+//  LOGGER — سیستم لاگ‌گذاری ساختاریافته
+// ================================================================
+const Logger = {
+    _prefix: '[PixelMind]',
+    info(msg, data)  { console.info(`%c${this._prefix} INFO%c ${msg}`, 'color:#8b5cf6;font-weight:bold', 'color:inherit', data || ''); },
+    warn(msg, data)  { console.warn(`%c${this._prefix} WARN%c ${msg}`, 'color:#f59e0b;font-weight:bold', 'color:inherit', data || ''); },
+    error(msg, data) { console.error(`%c${this._prefix} ERROR%c ${msg}`, 'color:#ef4444;font-weight:bold', 'color:inherit', data || ''); },
+    success(msg)     { console.info(`%c${this._prefix} OK%c ${msg}`, 'color:#22c55e;font-weight:bold', 'color:inherit'); },
+    debug(msg, data) { console.debug(`%c${this._prefix} DEBUG%c ${msg}`, 'color:#6b6480;font-weight:bold', 'color:inherit', data || ''); }
+};
+
+// ================================================================
+//  SANITIZER — جلوگیری از XSS
+// ================================================================
+const Sanitizer = {
+    escapeHTML(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+};
+
+// ================================================================
+//  APP STATE — مدیریت متمرکز وضعیت
+// ================================================================
+const AppState = {
+    selectedStyle: 'photorealistic, highly detailed, 8k, masterpiece',
+    selectedModel: 'flux',
+    selectedW: 1024,
+    selectedH: 1024,
+    currentPrompt: '',
+    currentFullPrompt: '',
+    currentUrl: '',
+    currentSeed: 42,
+    autoEnhance: true,
+    history: [],
+    isLoading: false,
+    abortController: null,
+    retryCount: 0,
+    maxRetries: 3,
+    version: '2.0.0'
+};
+
+// ================================================================
+//  CONFIG
+// ================================================================
+const Config = {
+    API_BASE: 'https://image.pollinations.ai/prompt/',
+    MAX_HISTORY: 20,
+    REQUEST_TIMEOUT: 60000,
+    DEBOUNCE_MS: 300,
+    QUALITY_KEYWORDS: {
+        base: ['masterpiece', 'best quality', 'ultra-detailed', 'high resolution'],
+        photorealistic: ['8k uhd', 'photorealistic', 'sharp focus', 'professional photography'],
+        fantasy: ['epic', 'dramatic lighting', 'magical glow', 'intricate details'],
+        anime: ['clean lines', 'vibrant colors', 'detailed eyes', 'studio quality'],
+        dark: ['moody', 'cinematic lighting', 'volumetric fog', 'film grain']
+    }
+};
+
+// ================================================================
+//  UTILITY FUNCTIONS
+// ================================================================
+function debounce(fn, ms) {
+    let timer;
+    return function (...args) {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), ms);
+    };
+}
+
+function generateSeed() {
+    return Math.floor(Math.random() * 999999);
+}
+
+function showToast(message, duration = 3000) {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = message;
+    toast.setAttribute('role', 'status');
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), duration);
+}
+
+function formatTime(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return m > 0 ? `${m} دقیقه و ${s} ثانیه` : `${s} ثانیه`;
+}
+
+// ================================================================
+//  PROMPT ENGINEERING — بهبود خودکار پرامپت
+// ================================================================
+const PromptEngine = {
+    enhance(userPrompt, style) {
+        if (!AppState.autoEnhance) return userPrompt;
+
+        const styleLower = style.toLowerCase();
+        let keywords = [...Config.QUALITY_KEYWORDS.base];
+
+        if (styleLower.includes('photorealistic') || styleLower.includes('detailed')) {
+            keywords.push(...Config.QUALITY_KEYWORDS.photorealistic);
+        }
+        if (styleLower.includes('fantasy') || styleLower.includes('magical')) {
+            keywords.push(...Config.QUALITY_KEYWORDS.fantasy);
+        }
+        if (styleLower.includes('anime') || styleLower.includes('manga')) {
+            keywords.push(...Config.QUALITY_KEYWORDS.anime);
+        }
+        if (styleLower.includes('cyberpunk') || styleLower.includes('dark')) {
+            keywords.push(...Config.QUALITY_KEYWORDS.dark);
+        }
+
+        // Remove duplicates
+        keywords = [...new Set(keywords)];
+
+        return `${userPrompt}, ${keywords.join(', ')}`;
+    }
+};
+
+// ================================================================
+//  API SERVICE — مدیریت درخواست‌ها با retry و abort
+// ================================================================
+const ApiService = {
+    buildUrl(prompt, style, model, width, height, seed, negPrompt) {
+        let fullPrompt = PromptEngine.enhance(prompt, style);
+        fullPrompt = `${fullPrompt}, ${style}`;
+
+        if (negPrompt) {
+            fullPrompt += ` --no ${negPrompt}`;
+        }
+
+        AppState.currentFullPrompt = fullPrompt;
+        const encoded = encodeURIComponent(fullPrompt);
+        return `${Config.API_BASE}${encoded}?width=${width}&height=${height}&seed=${seed}&nologo=true&model=${model}`;
+    },
+
+    async fetchImage(url) {
+        // Cancel any previous request
+        if (AppState.abortController) {
+            AppState.abortController.abort();
+        }
+        AppState.abortController = new AbortController();
+        const signal = AppState.abortController.signal;
+
+        AppState.retryCount = 0;
+
+        while (AppState.retryCount <= AppState.maxRetries) {
+            try {
+                if (AppState.retryCount > 0) {
+                    UI.showRetryInfo(`تلاش مجدد ${AppState.retryCount} از ${AppState.maxRetries}...`);
+                    Logger.warn(`Retry attempt ${AppState.retryCount}/${AppState.maxRetries}`);
+                    await this._wait(this._getBackoffDelay(AppState.retryCount));
+                }
+
+                const result = await this._loadWithTimeout(url, signal);
+                UI.hideRetryInfo();
+                return result;
+
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    Logger.info('Request aborted by user');
+                    throw err;
+                }
+
+                AppState.retryCount++;
+                Logger.warn(`Attempt ${AppState.retryCount} failed: ${err.message}`);
+
+                if (AppState.retryCount > AppState.maxRetries) {
+                    throw new Error('تمام تلاش‌ها ناموفق بود. لطفاً بعداً دوباره امتحان کنید.');
+                }
+            }
+        }
+    },
+
+    _loadWithTimeout(url, signal) {
+        return new Promise((resolve, reject) => {
+            const timeoutId = setTimeout(() => {
+                reject(new Error('مهلت بارگذاری تمام شد'));
+            }, Config.REQUEST_TIMEOUT);
+
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+
+            const cleanup = () => {
+                clearTimeout(timeoutId);
+            };
+
+            img.onload = () => {
+                cleanup();
+                // Verify the image actually loaded with content
+                if (img.naturalWidth === 0 || img.naturalHeight === 0) {
+                    reject(new Error('تصویر خالی دریافت شد'));
+                } else {
+                    resolve(url);
+                }
+            };
+
+            img.onerror = () => {
+                cleanup();
+                reject(new Error('خطا در بارگذاری تصویر'));
+            };
+
+            // Listen for abort
+            if (signal) {
+                signal.addEventListener('abort', () => {
+                    cleanup();
+                    img.src = '';
+                    reject(new DOMException('Aborted', 'AbortError'));
+                });
+            }
+
+            img.src = url;
+        });
+    },
+
+    _getBackoffDelay(attempt) {
+        return Math.min(1000 * Math.pow(2, attempt - 1), 8000);
+    },
+
+    _wait(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    },
+
+    abort() {
+        if (AppState.abortController) {
+            AppState.abortController.abort();
+            AppState.abortController = null;
+        }
+    }
+};
+
+// ================================================================
+//  HISTORY SERVICE — مدیریت تاریخچه
+// ================================================================
+const HistoryService = {
+    load() {
+        try {
+            const raw = localStorage.getItem('pm_history');
+            AppState.history = raw ? JSON.parse(raw) : [];
+        } catch (e) {
+            Logger.warn('Failed to parse history from localStorage', e);
+            AppState.history = [];
+        }
+    },
+
+    save() {
+        try {
+            localStorage.setItem('pm_history', JSON.stringify(AppState.history));
+        } catch (e) {
+            Logger.warn('Failed to save history — storage may be full', e);
+            // Trim oldest entries if storage is full
+            if (AppState.history.length > 5) {
+                AppState.history = AppState.history.slice(0, 5);
+                try {
+                    localStorage.setItem('pm_history', JSON.stringify(AppState.history));
+                } catch (e2) {
+                    Logger.error('Cannot save history even after trimming', e2);
+                }
+            }
+        }
+    },
+
+    add(prompt, url, seed, style, model) {
+        AppState.history.unshift({
+            prompt,
+            url,
+            seed,
+            style,
+            model,
+            time: Date.now()
+        });
+        if (AppState.history.length > Config.MAX_HISTORY) {
+            AppState.history = AppState.history.slice(0, Config.MAX_HISTORY);
+        }
+        this.save();
+    },
+
+    clear() {
+        AppState.history = [];
+        localStorage.removeItem('pm_history');
+        Logger.info('History cleared');
+    },
+
+    get(index) {
+        return AppState.history[index] || null;
+    }
+};
+
+// ================================================================
+//  UI SERVICE — مدیریت رابط کاربری
+// ================================================================
+const UI = {
+    elements: {},
+
+    cacheElements() {
+        const ids = [
+            'promptInput', 'negPrompt', 'creativitySlider', 'crVal',
+            'styleChips', 'modelChips', 'sizeChips', 'templateSelect',
+            'autoEnhance', 'genBtn', 'resultImg', 'resultBox',
+            'placeholder', 'loadingState', 'loadingTimer',
+            'resultActions', 'downloadBtn', 'errorMsg', 'retryInfo',
+            'historySection', 'historyGrid', 'examplesGrid',
+            'lightbox', 'lightboxImg', 'lightboxClose',
+            'offlineBanner', 'seedInput', 'randomSeedBtn', 'copySeedBtn'
+        ];
+        ids.forEach(id => {
+            this.elements[id] = document.getElementById(id);
+        });
+    },
+
+    get(id) {
+        return this.elements[id];
+    },
+
+    showError(msg) {
+        const el = this.get('errorMsg');
+        el.textContent = '⚠️ ' + Sanitizer.escapeHTML(msg);
+        el.classList.add('show');
+        Logger.error(msg);
+    },
+
+    hideError() {
+        this.get('errorMsg').classList.remove('show');
+    },
+
+    showRetryInfo(msg) {
+        const el = this.get('retryInfo');
+        el.textContent = '🔄 ' + msg;
+        el.classList.add('show');
+    },
+
+    hideRetryInfo() {
+        this.get('retryInfo').classList.remove('show');
+    },
+
+    showLoading() {
+        AppState.isLoading = true;
+        this.get('genBtn').disabled = false; // Keep enabled for cancel
+        this.get('genBtn').classList.add('loading');
+        this.get('placeholder').style.display = 'none';
+        this.get('resultImg').style.display = 'none';
+        this.get('resultActions').style.display = 'none';
+        this.get('loadingState').classList.add('active');
+        this._startLoadingTimer();
+    },
+
+    hideLoading() {
+        AppState.isLoading = false;
+        this.get('genBtn').disabled = false;
+        this.get('genBtn').classList.remove('loading');
+        this.get('loadingState').classList.remove('active');
+        this._stopLoadingTimer();
+    },
+
+    showResult(url) {
+        this.hideLoading();
+        const img = this.get('resultImg');
+        img.src = url;
+        img.style.display = 'block';
+        img.alt = `تصویر تولید شده: ${AppState.currentPrompt}`;
+        this.get('resultActions').style.display = 'flex';
+        this.get('downloadBtn').href = url;
+        AppState.currentUrl = url;
+    },
+
+    _timerInterval: null,
+    _timerSeconds: 0,
+
+    _startLoadingTimer() {
+        this._timerSeconds = 0;
+        const timerEl = this.get('loadingTimer');
+        timerEl.textContent = 'لطفاً صبر کنید...';
+        this._timerInterval = setInterval(() => {
+            this._timerSeconds++;
+            timerEl.textContent = `${this._timerSeconds} ثانیه گذشت...`;
+        }, 1000);
+    },
+
+    _stopLoadingTimer() {
+        if (this._timerInterval) {
+            clearInterval(this._timerInterval);
+            this._timerInterval = null;
+        }
+    },
+
+    // Render history using DocumentFragment
+    renderHistory() {
+        const section = this.get('historySection');
+        const grid = this.get('historyGrid');
+
+        if (AppState.history.length === 0) {
+            section.style.display = 'none';
+            return;
+        }
+
+        section.style.display = 'block';
+        const fragment = document.createDocumentFragment();
+
+        AppState.history.forEach((item, i) => {
+            const card = document.createElement('div');
+            card.className = 'history-card';
+            card.setAttribute('role', 'listitem');
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('aria-label', `تصویر قبلی: ${Sanitizer.escapeHTML(item.prompt)}`);
+            card.dataset.index = i;
+
+            const img = document.createElement('img');
+            img.src = item.url;
+            img.alt = Sanitizer.escapeHTML(item.prompt);
+            img.loading = 'lazy';
+
+            const overlay = document.createElement('div');
+            overlay.className = 'overlay';
+            overlay.textContent = item.prompt;
+
+            card.appendChild(img);
+            card.appendChild(overlay);
+            fragment.appendChild(card);
+        });
+
+        grid.innerHTML = '';
+        grid.appendChild(fragment);
+    },
+
+    // Render examples using DocumentFragment
+    renderExamples(examples) {
+        const grid = this.get('examplesGrid');
+        const fragment = document.createDocumentFragment();
+
+        examples.forEach((ex, i) => {
+            const encoded = encodeURIComponent(ex.prompt + ', ' + StyleMap.get(ex.style));
+            const thumbUrl = `${Config.API_BASE}${encoded}?width=400&height=400&seed=${i * 42}&nologo=true&model=flux`;
+
+            const card = document.createElement('div');
+            card.className = 'example-card';
+            card.setAttribute('role', 'listitem');
+            card.setAttribute('tabindex', '0');
+            card.setAttribute('aria-label', `نمونه: ${ex.title}`);
+            card.dataset.index = i;
+
+            const img = document.createElement('img');
+            img.src = thumbUrl;
+            img.alt = ex.title;
+            img.loading = 'lazy';
+
+            const info = document.createElement('div');
+            info.className = 'example-info';
+            info.innerHTML = `
+                <h4>${Sanitizer.escapeHTML(ex.title)}</h4>
+                <p>${Sanitizer.escapeHTML(ex.prompt.substring(0, 60))}...</p>
+                <span class="example-tag">${Sanitizer.escapeHTML(ex.style)}</span>
+            `;
+
+            card.appendChild(img);
+            card.appendChild(info);
+            fragment.appendChild(card);
+        });
+
+        grid.innerHTML = '';
+        grid.appendChild(fragment);
+    },
+
+    showLightbox(url) {
+        this.get('lightboxImg').src = url;
+        this.get('lightbox').classList.add('active');
+        document.body.style.overflow = 'hidden';
+        this.get('lightboxClose').focus();
+    },
+
+    hideLightbox() {
+        this.get('lightbox').classList.remove('active');
+        document.body.style.overflow = '';
+    },
+
+    updateOnlineStatus(online) {
+        const banner = this.get('offlineBanner');
+        if (online) {
+            banner.classList.remove('visible');
+        } else {
+            banner.classList.add('visible');
+        }
+    }
+};
+
+// ================================================================
+//  STYLE MAP
+// ================================================================
+const StyleMap = new Map([
+    ['واقع‌گرایانه', 'photorealistic, highly detailed, 8k, masterpiece'],
+    ['فانتزی', 'fantasy art, magical, ethereal, vibrant, detailed'],
+    ['انیمه', 'anime style, manga, cel shading, detailed'],
+    ['سایبرپانک', 'cyberpunk, neon lights, futuristic, dark atmosphere'],
+    ['سه‌بعدی', '3d render, octane render, cinematic, volumetric'],
+    ['آبرنگی', 'watercolor painting, soft, delicate, artistic'],
+    ['رنگ‌روغن', 'oil painting, classical art, renaissance, masterpiece']
+]);
+
+// ================================================================
+//  EXAMPLES DATA
+// ================================================================
+const Examples = [
+    { prompt: 'A majestic dragon flying over a crystal lake at sunset, epic fantasy art, highly detailed', title: 'اژدهای باشکوه', style: 'فانتزی' },
+    { prompt: 'A cozy Japanese street at night with neon signs, rainy atmosphere, cyberpunk aesthetic', title: 'خیابان ژاپنی شبانه', style: 'سایبرپانک' },
+    { prompt: 'An enchanted forest with glowing mushrooms, fairy lights, magical atmosphere', title: 'جنگل افسانه‌ای', style: 'فانتزی' },
+    { prompt: 'A beautiful Persian princess in traditional clothing, portrait, golden hour lighting, photorealistic', title: 'پرتره شاهزاده ایرانی', style: 'واقع‌گرایانه' },
+    { prompt: 'A futuristic city with flying cars and massive skyscrapers, cinematic lighting', title: 'شهر آینده‌نگر', style: 'سه‌بعدی' },
+    { prompt: 'Cute cat wearing a tiny wizard hat, sitting on a stack of magical books', title: 'گربه جادوگر', style: 'انیمه' },
+    { prompt: 'An astronaut floating in space with Earth in the background, cinematic, photorealistic, 8k', title: 'فضانورد در فضا', style: 'واقع‌گرایانه' },
+    { prompt: 'A serene mountain landscape with cherry blossoms, soft colors, artistic', title: 'منظره کوهستانی', style: 'آبرنگی' }
+];
+
+// ================================================================
+//  MAIN GENERATE FUNCTION
+// ================================================================
+async function generate(promptOverride) {
+    // If already loading, cancel instead
+    if (AppState.isLoading) {
+        ApiService.abort();
+        UI.hideLoading();
+        UI.get('placeholder').style.display = 'block';
+        showToast('تولید لغو شد');
+        Logger.info('Generation cancelled by user');
+        return;
+    }
+
+    const prompt = promptOverride || UI.get('promptInput').value.trim();
+    const negPrompt = UI.get('negPrompt').value.trim();
+    const creativity = parseInt(UI.get('creativitySlider').value);
+    const seed = parseInt(UI.get('seedInput').value) || generateSeed();
+
+    if (!prompt) {
+        UI.showError('لطفاً توضیح تصویر را بنویسید.');
+        return;
+    }
+
+    AppState.currentPrompt = prompt;
+    AppState.currentSeed = seed;
+    UI.hideError();
+    UI.hideRetryInfo();
+    UI.showLoading();
+
+    const url = ApiService.buildUrl(
+        prompt,
+        AppState.selectedStyle,
+        AppState.selectedModel,
+        AppState.selectedW,
+        AppState.selectedH,
+        seed,
+        negPrompt
+    );
+
+    Logger.info('Generating image', { prompt, style: AppState.selectedStyle, model: AppState.selectedModel, seed });
+
+    try {
+        await ApiService.fetchImage(url);
+        UI.showResult(url);
+        HistoryService.add(prompt, url, seed, AppState.selectedStyle, AppState.selectedModel);
+        UI.renderHistory();
+        showToast('تصویر با موفقیت تولید شد');
+        Logger.success('Image generated successfully');
+    } catch (err) {
+        UI.hideLoading();
+        UI.get('placeholder').style.display = 'block';
+
+        if (err.name === 'AbortError') {
+            // Already handled above
+            return;
+        }
+
+        UI.showError(err.message || 'متأسفانه تولید تصویر با خطا مواجه شد.');
+    }
+}
+
+// ================================================================
+//  SHARE FUNCTIONALITY
+// ================================================================
+async function shareImage() {
+    if (!AppState.currentUrl) return;
+
+    const shareData = {
+        title: 'PixelMind — تصویر تولید شده',
+        text: `تصویر تولید شده با PixelMind: ${AppState.currentPrompt}`,
+        url: AppState.currentUrl
+    };
+
+    if (navigator.share) {
+        try {
+            await navigator.share(shareData);
+            Logger.info('Image shared via Web Share API');
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                fallbackCopy(AppState.currentUrl);
+            }
+        }
+    } else {
+        fallbackCopy(AppState.currentUrl);
+    }
+}
+
+function fallbackCopy(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        showToast('لینک تصویر کپی شد');
+    }).catch(() => {
+        showToast('خطا در کپی کردن');
+    });
+}
+
+// ================================================================
+//  EVENT BINDING
+// ================================================================
+function initEventListeners() {
+    // Style Chips
+    UI.get('styleChips').addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        document.querySelectorAll('#styleChips .chip').forEach(c => {
+            c.classList.remove('active');
+            c.setAttribute('aria-checked', 'false');
+        });
+        chip.classList.add('active');
+        chip.setAttribute('aria-checked', 'true');
+        AppState.selectedStyle = chip.dataset.style;
+        Logger.debug('Style changed', AppState.selectedStyle);
+    });
+
+    // Model Chips
+    UI.get('modelChips').addEventListener('click', (e) => {
+        const chip = e.target.closest('.model-chip');
+        if (!chip) return;
+        document.querySelectorAll('.model-chip').forEach(c => {
+            c.classList.remove('active');
+            c.setAttribute('aria-checked', 'false');
+        });
+        chip.classList.add('active');
+        chip.setAttribute('aria-checked', 'true');
+        AppState.selectedModel = chip.dataset.model;
+        Logger.debug('Model changed', AppState.selectedModel);
+    });
+
+    // Size Chips
+    UI.get('sizeChips').addEventListener('click', (e) => {
+        const chip = e.target.closest('.size-chip');
+        if (!chip) return;
+        document.querySelectorAll('.size-chip').forEach(c => {
+            c.classList.remove('active');
+            c.setAttribute('aria-checked', 'false');
+        });
+        chip.classList.add('active');
+        chip.setAttribute('aria-checked', 'true');
+        AppState.selectedW = parseInt(chip.dataset.w);
+        AppState.selectedH = parseInt(chip.dataset.h);
+        Logger.debug('Size changed', `${AppState.selectedW}x${AppState.selectedH}`);
+    });
+
+    // Creativity Slider
+    UI.get('creativitySlider').addEventListener('input', (e) => {
+        UI.get('crVal').textContent = e.target.value;
+        e.target.setAttribute('aria-valuenow', e.target.value);
+    });
+
+    // Auto-Enhance Toggle
+    UI.get('autoEnhance').addEventListener('click', () => {
+        AppState.autoEnhance = !AppState.autoEnhance;
+        UI.get('autoEnhance').classList.toggle('active', AppState.autoEnhance);
+        UI.get('autoEnhance').setAttribute('aria-checked', String(AppState.autoEnhance));
+    });
+
+    // Template Selector
+    UI.get('templateSelect').addEventListener('change', (e) => {
+        if (e.target.value) {
+            UI.get('promptInput').value = e.target.value;
+            UI.get('promptInput').focus();
+        }
+    });
+
+    // Seed Controls
+    UI.get('randomSeedBtn').addEventListener('click', () => {
+        const newSeed = generateSeed();
+        UI.get('seedInput').value = newSeed;
+        showToast(`Seed جدید: ${newSeed}`);
+    });
+
+    UI.get('copySeedBtn').addEventListener('click', () => {
+        const seed = UI.get('seedInput').value;
+        fallbackCopy(seed);
+        showToast(`Seed کپی شد: ${seed}`);
+    });
+
+    // Generate Button
+    UI.get('genBtn').addEventListener('click', () => generate());
+
+    // Keyboard Shortcut: Ctrl+Enter
+    UI.get('promptInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            generate();
+        }
+    });
+
+    // Result Actions
+    document.getElementById('shareBtn').addEventListener('click', shareImage);
+
+    document.getElementById('copyPromptBtn').addEventListener('click', () => {
+        const prompt = UI.get('promptInput').value;
+        if (prompt) {
+            navigator.clipboard.writeText(prompt).then(() => {
+                showToast('پرامپت کپی شد');
+            }).catch(() => {
+                showToast('خطا در کپی کردن');
+            });
+        }
+    });
+
+    document.getElementById('regenerateBtn').addEventListener('click', () => {
+        if (AppState.currentPrompt) generate(AppState.currentPrompt);
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+        if (AppState.currentUrl) UI.showLightbox(AppState.currentUrl);
+    });
+
+    // Result Image Click -> Lightbox
+    UI.get('resultImg').addEventListener('click', () => {
+        if (AppState.currentUrl) UI.showLightbox(AppState.currentUrl);
+    });
+
+    UI.get('resultImg').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && AppState.currentUrl) UI.showLightbox(AppState.currentUrl);
+    });
+
+    // Lightbox
+    UI.get('lightboxClose').addEventListener('click', () => UI.hideLightbox());
+    UI.get('lightbox').addEventListener('click', (e) => {
+        if (e.target === UI.get('lightbox')) UI.hideLightbox();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && UI.get('lightbox').classList.contains('active')) {
+            UI.hideLightbox();
+        }
+    });
+
+    // History Clear
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        HistoryService.clear();
+        UI.renderHistory();
+        showToast('تاریخچه پاک شد');
+    });
+
+    // History Card Click (Delegated)
+    UI.get('historyGrid').addEventListener('click', (e) => {
+        const card = e.target.closest('.history-card');
+        if (!card) return;
+        const index = parseInt(card.dataset.index);
+        const item = HistoryService.get(index);
+        if (!item) return;
+
+        UI.get('promptInput').value = item.prompt;
+        UI.get('seedInput').value = item.seed || generateSeed();
+
+        UI.get('placeholder').style.display = 'none';
+        UI.hideLoading();
+        const img = UI.get('resultImg');
+        img.src = item.url;
+        img.style.display = 'block';
+        img.alt = `تصویر قبلی: ${item.prompt}`;
+        UI.get('resultActions').style.display = 'flex';
+        UI.get('downloadBtn').href = item.url;
+        AppState.currentPrompt = item.prompt;
+        AppState.currentUrl = item.url;
+    });
+
+    // History Keyboard Navigation
+    UI.get('historyGrid').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            const card = e.target.closest('.history-card');
+            if (card) card.click();
+        }
+    });
+
+    // Examples Click (Delegated)
+    UI.get('examplesGrid').addEventListener('click', (e) => {
+        const card = e.target.closest('.example-card');
+        if (!card) return;
+        const index = parseInt(card.dataset.index);
+        const ex = Examples[index];
+        if (!ex) return;
+
+        UI.get('promptInput').value = ex.prompt;
+
+        // Activate matching style
+        const styleValue = StyleMap.get(ex.style) || '';
+        document.querySelectorAll('#styleChips .chip').forEach(c => {
+            c.classList.remove('active');
+            c.setAttribute('aria-checked', 'false');
+            if (c.textContent.trim() === ex.style || c.dataset.style === styleValue) {
+                c.classList.add('active');
+                c.setAttribute('aria-checked', 'true');
+            }
+        });
+        AppState.selectedStyle = styleValue;
+
+        // Scroll to app
+        document.getElementById('app').scrollIntoView({ behavior: 'smooth' });
+
+        // Auto generate after scroll
+        setTimeout(() => generate(ex.prompt), 600);
+    });
+
+    // Example Keyboard Navigation
+    UI.get('examplesGrid').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            const card = e.target.closest('.example-card');
+            if (card) card.click();
+        }
+    });
+
+    // Online/Offline Detection
+    window.addEventListener('online', () => {
+        UI.updateOnlineStatus(true);
+        showToast('اتصال اینترنت برقرار شد');
+        Logger.info('Back online');
+    });
+
+    window.addEventListener('offline', () => {
+        UI.updateOnlineStatus(false);
+        Logger.warn('Gone offline');
+    });
+
+    // Nav Active Link on Scroll
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-links a');
+
+    const updateActiveNav = debounce(() => {
+        const scrollPos = window.scrollY + 200;
+        sections.forEach(section => {
+            const top = section.offsetTop;
+            const height = section.offsetHeight;
+            const id = section.getAttribute('id');
+            if (scrollPos >= top && scrollPos < top + height) {
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href') === `#${id}`) {
+                        link.classList.add('active');
+                    }
+                });
+            }
+        });
+    }, 100);
+
+    window.addEventListener('scroll', updateActiveNav, { passive: true });
+
+    // Debounced prompt input logging
+    const logPrompt = debounce((e) => {
+        Logger.debug('Prompt input changed', e.target.value.substring(0, 50));
+    }, 500);
+    UI.get('promptInput').addEventListener('input', logPrompt);
+}
+
+// ================================================================
+//  INITIALIZATION
+// ================================================================
+function init() {
+    Logger.info(`PixelMind v${AppState.version} initializing...`);
+
+    UI.cacheElements();
+    HistoryService.load();
+    initEventListeners();
+    UI.renderHistory();
+    UI.renderExamples(Examples);
+    UI.updateOnlineStatus(navigator.onLine);
+
+    // Set initial seed
+    UI.get('seedInput').value = generateSeed();
+
+    Logger.success('PixelMind initialized successfully');
+}
+
+// Start app when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
+</script>
+
+</body>
+</html>
